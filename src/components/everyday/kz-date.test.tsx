@@ -52,13 +52,13 @@ describe('сегодня по Казахстану', () => {
     expect(kzToday()).toBe('2026-11-21')
   })
 
-  test('«Сегодня»: дата героя и тасбих — 21.11; урок ещё готовится — блока «Урок дня» нет', async () => {
+  test('«Сегодня»: дата героя, урок дня и тасбих — 21.11', async () => {
     localStorage.setItem('jurt.lesson.start', '2026-11-20')
     writeTasbih('2026-11-21', 7)
     await act(() => { render(<TodayScreen go={() => undefined} />, root) })
     await flush()
     expect(root.querySelector('.hero')!.textContent).toContain('21.11.2026')
-    expect(text()).not.toContain('Урок 2 из 30')
+    expect(text()).toContain('Урок 2 из 30')
     expect(root.querySelector('.td-tas-btn b')!.textContent).toBe('7')
   })
 

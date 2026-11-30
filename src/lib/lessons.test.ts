@@ -76,14 +76,29 @@ describe('файлы уроков в public/content', () => {
     expect(list.map(x => x.n)).toEqual(Array.from({ length: 30 }, (_, k) => k + 1))
   })
 
-  test.each(['lessons.json', 'kk/lessons.json'])('%s: ни один урок не проверен знатоком — все «готовится», без текста', f => {
-    const list = load(f) as Record<string, unknown>[]
+  // 30.11.2026: уроки сверяются по источникам пачками. Готовый урок обязан иметь текст, источники и вопрос;
+  // неготовый — не должен нести ни строчки текста (чтобы несверенное не попало на экран).
+  test.each(['lessons.json', 'kk/lessons.json'])('%s: готовый урок — с текстом, источниками и вопросом; неготовый — без текста', f => {
+    const list = load(f) as { n: number; status: string; paragraphs?: string[]; sources?: string[]; check?: { options: string[]; answer: number } }[]
     for (const x of list) {
-      expect(x.status, String(x.n)).toBe('preparing')
-      expect(x.paragraphs, String(x.n)).toBeUndefined()
-      expect(x.sources, String(x.n)).toBeUndefined()
-      expect(x.check, String(x.n)).toBeUndefined()
+      if (x.status === 'ready') {
+        expect(x.paragraphs?.length ?? 0, String(x.n)).toBeGreaterThan(3)
+        expect(x.sources?.length ?? 0, String(x.n)).toBeGreaterThan(1)
+        expect(x.check?.options[x.check.answer], String(x.n)).toBeTruthy()
+      } else {
+        expect(x.status, String(x.n)).toBe('preparing')
+        expect(x.paragraphs, String(x.n)).toBeUndefined()
+        expect(x.sources, String(x.n)).toBeUndefined()
+        expect(x.check, String(x.n)).toBeUndefined()
+      }
     }
+  })
+
+  test('готовые уроки идут подряд с первого и одинаковы в ru и kk', () => {
+    const ready = (f: string) => (load(f) as { n: number; status: string }[]).filter(x => x.status === 'ready').map(x => x.n)
+    const ru = ready('lessons.json')
+    expect(ru).toEqual(Array.from({ length: ru.length }, (_, k) => k + 1))
+    expect(ready('kk/lessons.json')).toEqual(ru)
   })
 
   test('названия есть у 1–15, у 16–30 — нет (ru и kk)', () => {
