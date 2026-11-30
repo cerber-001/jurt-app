@@ -1,5 +1,7 @@
 /* Погода Open-Meteo — тот же запрос, что в v2; кэш в localStorage не чаще раза в час на город,
    офлайн отдаём последнее сохранённое. */
+import { fetchTimeout } from './fetchTimeout'
+
 export interface Wx {
   at: number
   daily: { time: string[]; weather_code: number[]; temperature_2m_max: number[]; temperature_2m_min: number[];
@@ -18,7 +20,7 @@ export async function weather(cityId: string, lat: number, lon: number): Promise
     const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
       '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,wind_speed_10m_max,sunrise,sunset' +
       '&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m&forecast_days=16&forecast_hours=168&timezone=auto'
-    const r = await fetch(u)
+    const r = await fetchTimeout(u)
     if (!r.ok) throw new Error(String(r.status))
     const d = await r.json()
     const w: Wx = { at: Date.now(), daily: d.daily, hourly: d.hourly }

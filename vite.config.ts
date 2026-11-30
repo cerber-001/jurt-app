@@ -13,7 +13,7 @@ export default defineConfig({
       manifest: {
         name: 'JURT · Платформа паломника',
         short_name: 'JURT',
-        description: 'Гид паломника, программа тура и штаб группы. Демо-версия v3.',
+        description: 'Гид паломника: умра шаг за шагом, программа тура и связь с группой.',
         lang: 'ru',
         id: '/',
         scope: '/',

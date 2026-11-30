@@ -2,7 +2,8 @@
    два сервера — Apps Script (данные в Main_v2) и Edge Function `api` в Supabase (этап 2).
    Какой из них спрашивать, решает apiMode: ?api=v3 в адресе или выбор в штабе; запоминается на устройстве. */
 import { signal } from '@preact/signals'
-import type { AdminState, ApiError, AppData, Group } from './types'
+import type { AdminState, AppData, Group } from './types'
+import { fetchTimeout } from './fetchTimeout'
 
 export type ApiMode = 'v2' | 'v3'
 const URLS: Record<ApiMode, string> = {
@@ -21,7 +22,33 @@ export function setApiMode(m: string) {
 export const API = () => URLS[apiMode.value] || URLS.v2
 const CODE_RE = /^[a-z0-9]{6,12}$/
 
-export class ApiFail extends Error {}
+/** network — сервер не ответил (нет сети, таймаут); server — ответил не тем (не JSON, HTTP-ошибка, чужой формат) */
+export type ApiFailKind = 'network' | 'server'
+export const NO_CONNECTION = 'Нет связи. Показаны сохранённые данные.'
+/* Тексты не должны содержать слов «код»/«ссылка»: по ним store.refresh считает, что личный код неверный, и стирает его */
+const unexpected = (status: number) => `Сервер ответил не так, как ожидалось (HTTP ${status}). Попробуйте позже.`
+
+export class ApiFail extends Error {
+  readonly kind: ApiFailKind
+  constructor(message: string, kind: ApiFailKind = 'server') { super(message); this.kind = kind }
+}
+
+/** Запрос со сроком; сбой сети и таймаут → ApiFail('network') */
+async function request(input: string, init?: RequestInit): Promise<Response> {
+  try { return await fetchTimeout(input, init) }
+  catch { throw new ApiFail(NO_CONNECTION, 'network') }
+}
+
+/** Разбор ответа: JSON вида {ok:true,…} → данные; {ok:false,error} → текст сервера; всё остальное → «ответил не тем» */
+async function readReply<T extends { ok: boolean }>(r: Response): Promise<T> {
+  let d: unknown
+  try { d = await r.json() } catch { throw new ApiFail(unexpected(r.status)) }
+  const o = d as { ok?: unknown; error?: unknown } | null
+  if (!o || typeof o !== 'object' || typeof o.ok !== 'boolean') throw new ApiFail(unexpected(r.status))
+  if (!o.ok) throw new ApiFail(typeof o.error === 'string' && o.error ? o.error : 'Сервер ответил ошибкой')
+  if (!r.ok) throw new ApiFail(unexpected(r.status))
+  return d as T
+}
 
 function url(params: Record<string, string | undefined>) {
   const q = new URLSearchParams()
@@ -35,18 +62,12 @@ function url(params: Record<string, string | undefined>) {
 export async function fetchApp(opts: { p?: string; g?: string }): Promise<AppData> {
   const p = opts.p?.trim().toLowerCase()
   if (p && !CODE_RE.test(p)) throw new ApiFail('Личный код неверного вида')
-  const r = await fetch(url({ p, g: opts.g?.trim().toUpperCase() }))
-  const d = (await r.json()) as AppData | ApiError
-  if (!d.ok) throw new ApiFail(d.error || 'Сервер ответил ошибкой')
-  return d
+  return readReply<AppData>(await request(url({ p, g: opts.g?.trim().toUpperCase() })))
 }
 
 /* POST как text/plain — без preflight, Apps Script иначе не принимает */
 async function post<T>(body: object): Promise<T> {
-  const r = await fetch(API(), { method: 'POST', body: JSON.stringify(body) })
-  const d = (await r.json()) as T & { ok: boolean; error?: string }
-  if (!d.ok) throw new ApiFail(d.error || 'Сервер ответил ошибкой')
-  return d
+  return readReply<T & { ok: boolean }>(await request(API(), { method: 'POST', body: JSON.stringify(body) }))
 }
 
 /** Голос паломника — единственная запись без ключа */

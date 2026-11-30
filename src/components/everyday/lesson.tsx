@@ -28,15 +28,17 @@ function heading(n: number, x: Lesson | null): string {
 /** Карточка «Урок дня» на экране «Сегодня»: одна кнопка «Читать» (аудио — позже) */
 export function LessonCard(_: { go: (h: string) => void }) {
   useLessonsLoaded()
-  // номер — на каждой отрисовке (приложение открыто через полночь — урок сменится с минутным тиком «Сегодня»);
-  // первый показ карточки ставит дату старта, повторные — не трогают (запись идемпотентна). Дата — по Казахстану
-  const n = lessonOfDay(kzToday(), true)
+  // номер — на каждой отрисовке (приложение открыто через полночь — урок сменится с минутным тиком «Сегодня»). Дата — по Казахстану.
+  // Пока текст урока не проверен знатоком (или уроки не загружены), блока на первом экране нет, и дата старта не ставится:
+  // отсчёт «Урока дня» начнётся с первого дня, когда карточку действительно покажут
+  const today = kzToday()
+  if (lessonAt(lessonOfDay(today, false))?.status !== 'ready') return null
+  const n = lessonOfDay(today, true)   // первый показ карточки ставит дату старта, повторные — не трогают (запись идемпотентна)
   const x = lessonAt(n)
   return (
     <section class="card ls-card" aria-labelledby="ls-card-h">
       <p class="kicker">{tf('ls.kicker', { m: x?.minutes ?? LESSON_MINUTES })}</p>
       <h2 id="ls-card-h">{heading(n, x)}</h2>
-      {x?.status === 'preparing' && <p class="ls-wait">{t('ls.prep.card')}</p>}
       <p class="muted"><small>{tf('ls.of', { n, all: LESSON_COUNT })}</small></p>
       <div class="btns"><button class="btn" onClick={() => { lessonOpen.value = n }}>{t('ls.read')}</button></div>
     </section>

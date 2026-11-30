@@ -5,6 +5,7 @@
    с датой сохранения, чтобы паломник видел, что программа не свежая. Испорченная копия не используется. */
 import { t } from './i18n'
 import { ls } from './store'
+import { fetchTimeout } from './fetchTimeout'
 
 export interface ProgramItem {
   t: string; w: string; p?: string; m?: string; tr?: string; who?: string; pay?: string; st?: string
@@ -85,19 +86,11 @@ const TIMEOUT_WITH_COPY_MS = 6_000
 const TIMEOUT_NO_COPY_MS = 20_000
 
 async function fromNetwork(timeoutMs: number): Promise<Program> {
-  const ctrl = new AbortController()
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs)
-  try {
-    const r = await fetch(URL, { cache: 'no-cache', signal: ctrl.signal })
-    if (!r.ok) throw new Error('HTTP ' + r.status)
-    const raw: unknown = await r.json()
-    if (!isProgram(raw)) throw new Error('program.json: bad format')
-    return raw
-  } catch (e) {
-    throw ctrl.signal.aborted ? new Error('timeout ' + timeoutMs / 1000 + ' s') : e
-  } finally {
-    clearTimeout(timer)
-  }
+  const r = await fetchTimeout(URL, { cache: 'no-cache' }, timeoutMs)
+  if (!r.ok) throw new Error('HTTP ' + r.status)
+  const raw: unknown = await r.json()
+  if (!isProgram(raw)) throw new Error('program.json: bad format')
+  return raw
 }
 
 const offline = () => typeof navigator !== 'undefined' && navigator.onLine === false

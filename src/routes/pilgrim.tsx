@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { useSignal } from '@preact/signals'
 import { Announcement, GroupCard, MeCard, Points, Polls } from '../components/group'
 import { Lost, lostOpen } from '../components/lost'
+import { tripEndedByRet } from '../lib/tripEnd'
 import { Nearby, nearby } from '../components/nearby'
 import { More, Now, ProgramNow, type MoreRow } from '../components/now'
 import { Path } from '../components/path'
@@ -189,8 +190,10 @@ function GroupTab() {
       )}
       {!d && loading.value && <Card><div class="sk" /></Card>}
       {d && <>
-        <Announcement d={d} />
-        <button class="btn lost" onClick={() => { lostOpen.value = true }}>{t('lost.btn')}</button>
+        {tripEndedByRet(d.group?.ret)
+          ? <Card cls="sand"><p>{t('grp.ended')}</p></Card>
+          : <><Announcement d={d} />
+            <button class="btn lost" onClick={() => { lostOpen.value = true }}>{t('lost.btn')}</button></>}
         <MeCard d={d} />
         <GroupCard d={d} personal={!!d.me} />
         <Points d={d} />

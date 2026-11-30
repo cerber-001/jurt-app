@@ -47,14 +47,26 @@ describe('карточка «Урок дня»', () => {
     expect(localStorage.getItem('jurt.lesson.start')).toBe('2026-11-20')
   })
 
-  test('на второй день — урок 2; готовящийся урок спокойно помечен', async () => {
-    localStorage.setItem('jurt.lesson.start', '2026-11-19')
+  test('урок ещё готовится — блока «Урок дня» на экране нет вовсе, дата старта не ставится', async () => {
+    localStorage.setItem('jurt.lesson.start', '2026-11-19')   // сегодня — урок 2, он «готовится»
     await act(() => { render(<LessonCard go={() => {}} />, root) })
-    expect(text()).toContain('Урок 2. Намерение')
-    expect(text()).toContain('Урок готовится: текст проверяет знаток')
+    expect(root.querySelector('.ls-card')).toBeNull()
+    expect(text()).not.toContain('Урок готовится')
+    localStorage.removeItem('jurt.lesson.start')
+    lessons.value = { lang: 'ru', list: LIST.map(l => PREP(l.n)) }
+    await act(() => { render(<LessonCard go={() => {}} />, root) })
+    expect(root.querySelector('.ls-card')).toBeNull()
+    expect(localStorage.getItem('jurt.lesson.start')).toBeNull()
+  })
+
+  test('уроки ещё не загрузились — блока нет', async () => {
+    lessons.value = null
+    await act(() => { render(<LessonCard go={() => {}} />, root) })
+    expect(root.querySelector('.ls-card')).toBeNull()
   })
 
   test('приложение открыто через полночь — урок дня сменился без перезапуска', async () => {
+    lessons.value = { lang: 'ru', list: [FIXTURE, { ...FIXTURE, n: 2, title: 'Второй' }, ...LIST.slice(2)] }   // оба урока проверены
     await act(() => { render(<LessonCard go={() => {}} />, root) })
     expect(text()).toContain('Урок 1 из 30')
     vi.setSystemTime(new Date(2026, 10, 21, 0, 5))

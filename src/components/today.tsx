@@ -9,6 +9,7 @@ import { weather, wmo, type Wx } from '../lib/weather'
 import { fmtDate, pick, progLang, t, tf } from '../lib/i18n'
 import { floorMinute, useMinuteTick } from '../lib/tick'
 import { Card } from './ui'
+import { WeatherCredit } from './weather-credit'
 import { useLater } from './live'
 
 /* Программа — одна на приложение. Первый раз грузится по запросу экрана, дальше тихо обновляется,
@@ -144,6 +145,7 @@ export function Today() {
       <Card>
         <h2>{t('today.weather')} · {pick(city.names)}</h2>
         {wx ? <Weather wx={wx} todayIso={cityIso} /> : <div class="sk" />}
+        <WeatherCredit />
       </Card>
 
       <Card cls="sand">

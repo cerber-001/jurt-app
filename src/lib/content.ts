@@ -5,6 +5,7 @@
 import { effect, signal } from '@preact/signals'
 import { lang, type Lang } from './store'
 import { t } from './i18n'
+import { fetchTimeout } from './fetchTimeout'
 
 export interface DuaItem { label?: string; ar?: string; tr?: string; ru?: string; src?: string }
 export interface Step {
@@ -33,7 +34,7 @@ const BASE = import.meta.env.BASE_URL + 'content/'
 
 /** Один JSON-файл. Dev-сервер на отсутствующий файл отдаёт index.html с кодом 200 — r.json() тогда бросит ошибку */
 async function j<T>(path: string): Promise<T> {
-  const r = await fetch(BASE + path)
+  const r = await fetchTimeout(BASE + path)
   if (!r.ok) throw new Error(path + ': ' + r.status)
   return (await r.json()) as T
 }
@@ -98,7 +99,7 @@ export async function loadIcons() {
   if (spriteLoaded || typeof document === 'undefined') return
   spriteLoaded = true
   try {
-    const r = await fetch(BASE + 'icons.svg')
+    const r = await fetchTimeout(BASE + 'icons.svg')
     if (!r.ok) throw new Error('icons.svg: ' + r.status)
     const div = document.createElement('div')
     div.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'

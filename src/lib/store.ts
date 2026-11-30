@@ -1,6 +1,6 @@
 /* Состояние приложения на сигналах. Личный код и ключ штаба — только в localStorage устройства. */
 import { signal, computed, effect } from '@preact/signals'
-import { fetchApp, ApiFail, setApiMode } from './api'
+import { fetchApp, ApiFail, NO_CONNECTION, setApiMode } from './api'
 import { groupCodeOrEmpty } from './codes'
 import type { AppData } from './types'
 
@@ -57,7 +57,7 @@ export async function refresh() {
     const grp = groupCodeOrEmpty(data.value.group?.code)
     if (grp) groupCode.value = grp
   } catch (e) {
-    error.value = e instanceof ApiFail ? e.message : 'Нет связи. Показаны сохранённые данные.'
+    error.value = e instanceof ApiFail ? e.message : NO_CONNECTION
     if (e instanceof ApiFail && /код|ссылка/i.test(e.message)) code.value = ''
   } finally {
     loading.value = false

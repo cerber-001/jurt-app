@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Секреты и локальная настройка (значения — только в .env, имена — в .env.example)
+.env
+.env.*
+!.env.example
+.mcp.json
+.claude/

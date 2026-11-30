@@ -209,3 +209,34 @@ describe('«Ещё» и окно урока', () => {
     expect(root.querySelector('[role=dialog]')).not.toBeNull()
   })
 })
+
+describe('вкладка «Группа» после поездки', () => {
+  const withRet = (ret: string) => ({ ok: true, group: { code: 'UMRA-0000', name: 'Тест', ret }, announcement: { text: 'Сбор в холле', at: '20.11.2026 10:00' }, me: null }) as unknown as AppData
+  const ENDED = 'Поездка завершена'
+
+  test('дата возврата в прошлом: ни объявления, ни «Я потерялся» — спокойная строка', async () => {
+    data.value = withRet('07.11.2026')
+    history.replaceState(null, '', '/#group')
+    await show()
+    expect(root.textContent).toContain(ENDED)
+    expect(root.querySelector('.btn.lost')).toBeNull()
+    expect(root.textContent).not.toContain('Сбор в холле')
+  })
+
+  test('поездка ещё идёт: объявление и «Я потерялся» на месте', async () => {
+    data.value = withRet('30.11.2026')
+    history.replaceState(null, '', '/#group')
+    await show()
+    expect(root.textContent).not.toContain(ENDED)
+    expect(root.querySelector('.btn.lost')).not.toBeNull()
+    expect(root.textContent).toContain('Сбор в холле')
+  })
+
+  test('даты нет — как раньше', async () => {
+    data.value = withRet('')
+    history.replaceState(null, '', '/#group')
+    await show()
+    expect(root.querySelector('.btn.lost')).not.toBeNull()
+    expect(root.textContent).not.toContain(ENDED)
+  })
+})
