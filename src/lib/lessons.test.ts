@@ -101,11 +101,11 @@ describe('файлы уроков в public/content', () => {
     expect(ready('kk/lessons.json')).toEqual(ru)
   })
 
-  test('названия есть у 1–15, у 16–30 — нет (ru и kk)', () => {
+  test('названия есть у 1–20, у 21–30 — нет (ru и kk)', () => {
     for (const f of ['lessons.json', 'kk/lessons.json']) {
       const list = load(f) as { n: number; title: string | null }[]
-      expect(list.filter(x => x.n <= 15).every(x => typeof x.title === 'string' && x.title.length > 3), f).toBe(true)
-      expect(list.filter(x => x.n > 15).every(x => x.title === null), f).toBe(true)
+      expect(list.filter(x => x.n <= 20).every(x => typeof x.title === 'string' && x.title.length > 3), f).toBe(true)
+      expect(list.filter(x => x.n > 20).every(x => x.title === null), f).toBe(true)
     }
   })
 })
