@@ -76,6 +76,29 @@ describe('файлы уроков в public/content', () => {
     expect(list.map(x => x.n)).toEqual(Array.from({ length: 30 }, (_, k) => k + 1))
   })
 
+  // 04.12.2026: арабский текст аятов — только побайтная копия эталона (Tanzil Uthmani 1.1, файл ayat.fixture.json).
+  // Изменился хоть один байт (в том числе «нормализацией» Unicode) — тест падает. Эталон руками не править.
+  test.each(['lessons.json', 'kk/lessons.json'])('%s: арабский текст аятов побайтно равен эталону', f => {
+    const ayat = (JSON.parse(readFileSync(new URL('./ayat.fixture.json', import.meta.url), 'utf8')) as { ayat: Record<string, string> }).ayat
+    const list = load(f) as { n: number; sources?: string[] }[]
+    const pattern = /^(?:Коран|Құран),\s*(\d+):(\d+)(?:[–-](\d+))?:\s*(.*?)\s*\((?:смысл|мағынасы)/
+    let count = 0
+    for (const x of list) {
+      for (const s of x.sources ?? []) {
+        if (!/^(Коран|Құран)/.test(s)) continue
+        const m = pattern.exec(s)
+        expect(m, `${x.n}: ${s.slice(0, 40)}`).not.toBeNull()
+        const [, sura, first, last, fragment] = m as RegExpExecArray
+        const length = Number(last ?? first) - Number(first) + 1
+        const full = Array.from({ length }, (_, k) => ayat[`${sura}:${Number(first) + k}`]).join(' ')
+        expect(fragment.length, `${x.n} ${sura}:${first}`).toBeGreaterThan(0)
+        expect(full.includes(fragment), `${x.n} ${sura}:${first}`).toBe(true)
+        count++
+      }
+    }
+    expect(count).toBe(36)
+  })
+
   // 30.11.2026: уроки сверяются по источникам пачками. Готовый урок обязан иметь текст, источники и вопрос;
   // неготовый — не должен нести ни строчки текста (чтобы несверенное не попало на экран).
   test.each(['lessons.json', 'kk/lessons.json'])('%s: готовый урок — с текстом, источниками и вопросом; неготовый — без текста', f => {
